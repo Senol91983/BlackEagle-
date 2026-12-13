@@ -1,15 +1,15 @@
+
 if (gradle.ext.enableGoogleServices) apply plugin: 'com.google.gms.google-services'
 
 android {
     defaultConfig {
         namespace = 'me.aap.fermata'
-        applicationId project.getProperties().getOrDefault('APP_ID', 'me.aap.fermata')
+        applicationId 'de.blackeagle.player'
         versionCode VERSION_CODE
         versionName VERSION_NAME
-        base.archivesName = "fermata-$versionName"
+        base.archivesName = "blackeagle-$versionName"
 
         ndk {
-            //noinspection ChromeOsAbiSupport
             abiFilters = gradle.ext.abiFilters
         }
     }
@@ -29,14 +29,18 @@ android {
         release {
             debuggable false
             minifyEnabled true
-            resValue "string", "app_name_auto", "@string/app_name_auto_release"
-            resValue "string", "app_name_mobile", "@string/app_name_mobile_release"
-            resValue "string", "media_service_name_auto", "@string/media_service_name_auto_release"
-            resValue "string", "media_service_name_mobile", "@string/media_service_name_mobile_release"
-            resValue "string", "mirror_service_name", "@string/mirror_service_name_release"
-            resValue "string", "mirror_fs_service_name", "@string/mirror_fs_service_name_release"
+
+            resValue "string", "app_name_auto", "BlackEagle"
+            resValue "string", "app_name_mobile", "BlackEagle"
+            resValue "string", "media_service_name_auto", "BlackEagle Media"
+            resValue "string", "media_service_name_mobile", "BlackEagle Media"
+            resValue "string", "mirror_service_name", "BlackEagle Mirror"
+            resValue "string", "mirror_fs_service_name", "BlackEagle Fullscreen"
+
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'),
-                    '../proguard-rules.pro', '../depends/utils/proguard-rules.pro'
+                    '../proguard-rules.pro',
+                    '../depends/utils/proguard-rules.pro'
+
             signingConfig = signingConfigs.release
             buildConfigField "boolean", 'D', 'false'
         }
@@ -44,12 +48,14 @@ android {
         debug {
             debuggable true
             applicationIdSuffix '.debug'
-            resValue "string", "app_name_auto", "@string/app_name_auto_debug"
-            resValue "string", "app_name_mobile", "@string/app_name_mobile_debug"
-            resValue "string", "media_service_name_auto", "@string/media_service_name_auto_debug"
-            resValue "string", "media_service_name_mobile", "@string/media_service_name_mobile_debug"
-            resValue "string", "mirror_service_name", "@string/mirror_service_name_debug"
-            resValue "string", "mirror_fs_service_name", "@string/mirror_fs_service_name_debug"
+
+            resValue "string", "app_name_auto", "BlackEagle Debug"
+            resValue "string", "app_name_mobile", "BlackEagle Debug"
+            resValue "string", "media_service_name_auto", "BlackEagle Media"
+            resValue "string", "media_service_name_mobile", "BlackEagle Media"
+            resValue "string", "mirror_service_name", "BlackEagle Mirror"
+            resValue "string", "mirror_fs_service_name", "BlackEagle Fullscreen"
+
             signingConfig = signingConfigs.release
             buildConfigField "boolean", 'D', 'true'
         }
@@ -60,21 +66,24 @@ android {
     productFlavors {
         mobile {
             dimension "version"
-            resValue "string", "app_name", project.getProperties()
-                    .getOrDefault('APP_NAME', "@string/app_name_mobile")
+
+            resValue "string", "app_name", "BlackEagle"
             resValue "string", "media_service_name", "@string/media_service_name_mobile"
             resValue "drawable", "media_service_icon", "@drawable/launcher"
+
             buildConfigField "boolean", 'AUTO', 'false'
             buildConfigField "boolean", 'ENABLE_GS', "${gradle.ext.enableGoogleServices}"
         }
 
         auto {
             dimension "version"
+
             applicationIdSuffix '.auto' + project.getProperties().getOrDefault('APP_ID_SFX', '')
-            resValue "string", "app_name", project.getProperties()
-                    .getOrDefault('APP_NAME', "@string/app_name_auto")
+
+            resValue "string", "app_name", "BlackEagle"
             resValue "string", "media_service_name", "@string/media_service_name_auto"
             resValue "drawable", "media_service_icon", "@drawable/media_service"
+
             buildConfigField "boolean", 'AUTO', 'true'
             buildConfigField "boolean", 'ENABLE_GS', "${gradle.ext.enableGoogleServices}"
 
@@ -84,9 +93,20 @@ android {
             }
         }
     }
+
     packagingOptions {
         resources {
-            excludes += ['META-INF/DEPENDENCIES', 'META-INF/LICENSE', 'META-INF/LICENSE.txt', 'META-INF/license.txt', 'META-INF/NOTICE', 'META-INF/NOTICE.txt', 'META-INF/notice.txt', 'META-INF/ASL2.0', 'META-INF/*.version']
+            excludes += [
+                'META-INF/DEPENDENCIES',
+                'META-INF/LICENSE',
+                'META-INF/LICENSE.txt',
+                'META-INF/license.txt',
+                'META-INF/NOTICE',
+                'META-INF/NOTICE.txt',
+                'META-INF/notice.txt',
+                'META-INF/ASL2.0',
+                'META-INF/*.version'
+            ]
         }
     }
 
