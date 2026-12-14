@@ -662,7 +662,10 @@ public class MainActivityDelegate extends ActivityDelegate
 
 	public void setBrightness(int br) {
 		try {
-			Settings.System.putInt(getContext().getContentResolver(), SCREEN_BRIGHTNESS, br);
+			var window = getWindow();
+var attrs = window.getAttributes();
+attrs.screenBrightness = Math.max(0f, Math.min(1f, br / 255f));
+window.setAttributes(attrs);
 		} catch (SecurityException ex) {
 			Log.e(ex, "Failed to change brightness");
 		}
@@ -1058,11 +1061,6 @@ public class MainActivityDelegate extends ActivityDelegate
 			setSystemUiVisibility();
 		} else if (prefs.contains(CHANGE_BRIGHTNESS)) {
 			if (getPrefs().getChangeBrightnessPref()) {
-				if (!Settings.System.canWrite(getContext())) {
-					Intent i = new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS);
-					i.setData(Uri.parse("package:" + getContext().getPackageName()));
-					startActivity(i);
-				}
 			}
 		} else if (prefs.contains(BRIGHTNESS)) {
 			if (isVideoMode()) setBrightness(getPrefs().getBrightnessPref());
