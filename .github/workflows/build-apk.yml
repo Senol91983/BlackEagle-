@@ -27,14 +27,42 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Fix POI module
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("settings.gradle")
+          text = p.read_text()
+
+          marker = "def name = ':' + it.name"
+          exclusion = "if (name == ':poi') return"
+
+          if exclusion not in text:
+              if marker not in text:
+                  raise SystemExit("Module configuration not found")
+              text = text.replace(
+                  marker,
+                  marker + "\n    " + exclusion,
+                  1
+              )
+              p.write_text(text)
+
+          print(p.read_text())
+          PY
+
       - name: Read versions
         run: |
           ver_file=gradle/libs.versions.toml
+
           version() {
             grep -Po "(?<=$1).+" "$ver_file" | sed -e 's/[= "]//g'
           }
+
           app_version="$(version appVersionName)-$(git rev-parse --short HEAD)"
+
           sed -ri "s/appVersionName.+/appVersionName = \"$app_version\"/" "$ver_file"
+
           echo "APP_VERSION=$app_version" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_VERSION=$(version ndkVersion)" >> "$GITHUB_ENV"
 
@@ -51,6 +79,8 @@ jobs:
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-disabled: true
 
       - name: Grant Gradle permission
         run: chmod +x gradlew
@@ -73,25 +103,47 @@ jobs:
           EOF
           fi
 
+      - name: Clean Gradle project
+        env:
+          NO_GS: 'true'
+        run: |
+          ./gradlew clean \
+            --no-build-cache \
+            --no-configuration-cache
+
+      - name: Verify modules
+        env:
+          NO_GS: 'true'
+        run: |
+          ./gradlew projects --no-configuration-cache > projects.txt
+          cat projects.txt
+
+          if grep -Fq "Project ':poi'" projects.txt; then
+            echo "ERROR: POI module is still included"
+            exit 1
+          fi
+
       - name: Build BlackEagle Mobile ARM64
         env:
-          NO_GS: true
+          NO_GS: 'true'
         run: |
-          ./gradlew fermata:packageMobileReleaseUniversalApk \
+          ./gradlew :fermata:packageMobileReleaseUniversalApk \
             -PABI=arm64-v8a \
             -PAPP_NAME=BlackEagle \
-            --build-cache
+            --no-build-cache \
+            --no-configuration-cache \
+            --stacktrace
 
       - name: Prepare BlackEagle APK
         run: |
           mkdir -p dist
-          cp fermata/build/outputs/apk_from_bundle/mobileRelease/*.apk dist/
+          cp fermata/build/outputs/apk_from_bundle/mobileRelease/*.apk dist/BlackEagle.apk
           ls -lh dist/
 
       - name: Upload BlackEagle APK
         uses: actions/upload-artifact@v4
         with:
           name: BlackEagle-Mobile-${{ env.APP_VERSION }}-arm64
-          path: dist/*.apk
+          path: dist/BlackEagle.apk
           retention-days: 30
           if-no-files-found: error
