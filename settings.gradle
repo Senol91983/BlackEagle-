@@ -1,3 +1,4 @@
+
 gradle.ext.modules = []
 
 def abi = gradle.startParameter.projectProperties.get('ABI')
@@ -15,13 +16,13 @@ gradle.ext.enableGoogleServices =
 def localPropsFile = file('local.properties')
 
 if (localPropsFile.isFile()) {
-    gradle.ext.localProps.load(
-        localPropsFile.newDataInputStream()
-    )
+    localPropsFile.withInputStream {
+        gradle.ext.localProps.load(it)
+    }
 }
 
-if ((gradle.ext.localProps['storeFile'] == null ||
-        !file(gradle.ext.localProps['storeFile']).isFile())) {
+if ((gradle.ext.localProps['storeFile'] == null) ||
+        !file(gradle.ext.localProps['storeFile']).isFile()) {
 
     def localProps = gradle.ext.localProps
 
@@ -56,10 +57,12 @@ file('modules').eachDir {
 
     def name = ':' + it.name
 
+    // Problematisches POI-Modul ausschliessen
     if (name == ':poi') return
 
-    if ((':gdrive' == name) &&
-        !gradle.ext.enableGoogleServices) return
+    // Google Drive nur bei aktiven Google-Diensten
+    if ((name == ':gdrive') &&
+            !gradle.ext.enableGoogleServices) return
 
     gradle.ext.modules.add(name)
 
