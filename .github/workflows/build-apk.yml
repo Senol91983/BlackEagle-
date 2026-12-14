@@ -41,11 +41,13 @@ jobs:
           if exclusion not in text:
               if marker not in text:
                   raise SystemExit("Module configuration not found")
+
               text = text.replace(
                   marker,
                   marker + "\n    " + exclusion,
                   1
               )
+
               p.write_text(text)
 
           print(p.read_text())
@@ -115,7 +117,9 @@ jobs:
         env:
           NO_GS: 'true'
         run: |
-          ./gradlew projects --no-configuration-cache > projects.txt
+          ./gradlew projects \
+            --no-configuration-cache > projects.txt
+
           cat projects.txt
 
           if grep -Fq "Project ':poi'" projects.txt; then
@@ -137,7 +141,10 @@ jobs:
       - name: Prepare BlackEagle APK
         run: |
           mkdir -p dist
-          cp fermata/build/outputs/apk_from_bundle/mobileRelease/*.apk dist/BlackEagle.apk
+
+          cp fermata/build/outputs/apk_from_bundle/mobileRelease/*.apk \
+            dist/BlackEagle.apk
+
           ls -lh dist/
 
       - name: Upload BlackEagle APK
@@ -147,3 +154,58 @@ jobs:
           path: dist/BlackEagle.apk
           retention-days: 30
           if-no-files-found: error
+
+      - name: Check APK permissions
+        run: |
+          mkdir -p security-report
+
+          AAPT=$(find "$ANDROID_HOME/build-tools" \
+            -type f -name aapt | sort -V | tail -n 1)
+
+          if [ -z "$AAPT" ]; then
+            echo "ERROR: AAPT not found"
+            exit 1
+          fi
+
+          "$AAPT" dump permissions dist/BlackEagle.apk \
+            | tee security-report/permissions.txt
+
+          "$AAPT" dump badging dist/BlackEagle.apk \
+            > security-report/app-information.txt
+
+          "$AAPT" dump xmltree dist/BlackEagle.apk AndroidManifest.xml \
+            > security-report/manifest-report.txt
+
+      - name: Check APK signature
+        run: |
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" \
+            -type f -name apksigner | sort -V | tail -n 1)
+
+          if [ -z "$APKSIGNER" ]; then
+            echo "ERROR: APK signer not found" \
+              > security-report/signature.txt
+          else
+            if "$APKSIGNER" verify --verbose --print-certs \
+              dist/BlackEagle.apk \
+              > security-report/signature.txt 2>&1; then
+              echo "Signature verification successful"
+            else
+              echo "WARNING: Signature verification failed"
+            fi
+          fi
+
+          cat security-report/signature.txt
+
+      - name: Generate APK checksum
+        run: |
+          sha256sum dist/BlackEagle.apk \
+            > security-report/sha256.txt
+
+      - name: Upload BlackEagle Security Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: BlackEagle-Security-Report
+          path: security-report/
+          retention-days: 30
+          if-no-files-found: warn
